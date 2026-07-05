@@ -6,6 +6,9 @@ __pycache__/
 # C extensions
 *.so
 
+temp/
+research_config.json
+verification_config.json
 # Distribution / packaging
 .Python
 build/

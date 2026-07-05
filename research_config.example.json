@@ -1,0 +1,14 @@
+{
+  "_comment": "Copy this file to research_config.json to override defaults. All fields optional.",
+
+  "_google_places_key_comment": "If set, enrich_leads.py pulls opening hours (-> after_hours_gap) and recent review text (-> missed_call_evidence, review_themes) via the Google Places API. Without a key, those three fields are left blank and flagged research_status=needs_manual for the playbook instead.",
+  "google_places_key": null,
+
+  "serpapi_key": null,
+
+  "_apify_token_comment": "Fallback only, used when serpapi_key is set but still finds no missed-call evidence. Pulls a much deeper review history via the compass/google-maps-reviews-scraper Apify actor - real per-run compute cost, so spend it only when the cheaper tiers come up empty.",
+  "apify_token": null,
+
+  "max_workers": 4,
+  "page_timeout_s": 15
+}
