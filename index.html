@@ -22,6 +22,16 @@
       --unknown: #94A3B8; --unknown-dim: rgba(148, 163, 184, 0.12);
       --invalid: #F87171; --invalid-dim: rgba(248, 113, 113, 0.12);
       --neutral: #A78BFA; --neutral-dim: rgba(167, 139, 250, 0.12);
+
+      /* categorical palette for enrich/pipeline tags (wedges, drop reasons, etc.) */
+      --cat-teal: #2DD4BF;   --cat-teal-dim: rgba(45, 212, 191, 0.12);
+      --cat-purple: #A78BFA; --cat-purple-dim: rgba(167, 139, 250, 0.12);
+      --cat-orange: #FB923C; --cat-orange-dim: rgba(251, 146, 60, 0.12);
+      --cat-blue: #60A5FA;   --cat-blue-dim: rgba(96, 165, 250, 0.12);
+      --cat-pink: #F472B6;   --cat-pink-dim: rgba(244, 114, 182, 0.12);
+      --cat-lime: #A3E635;   --cat-lime-dim: rgba(163, 230, 53, 0.12);
+      --cat-amber: #FBBF24;  --cat-amber-dim: rgba(251, 191, 36, 0.12);
+      --cat-red: #F87171;    --cat-red-dim: rgba(248, 113, 113, 0.12);
     }
 
     @media (prefers-color-scheme: light) {
@@ -39,6 +49,15 @@
         --unknown: #52525B; --unknown-dim: rgba(82, 82, 91, 0.08);
         --invalid: #B91C1C; --invalid-dim: rgba(185, 28, 28, 0.08);
         --neutral: #6D28D9; --neutral-dim: rgba(109, 40, 217, 0.08);
+
+        --cat-teal: #0F766E;   --cat-teal-dim: rgba(15, 118, 110, 0.08);
+        --cat-purple: #6D28D9; --cat-purple-dim: rgba(109, 40, 217, 0.08);
+        --cat-orange: #C2410C; --cat-orange-dim: rgba(194, 65, 12, 0.08);
+        --cat-blue: #1D4ED8;   --cat-blue-dim: rgba(29, 78, 216, 0.08);
+        --cat-pink: #BE185D;   --cat-pink-dim: rgba(190, 24, 93, 0.08);
+        --cat-lime: #4D7C0F;   --cat-lime-dim: rgba(77, 124, 15, 0.08);
+        --cat-amber: #B45309;  --cat-amber-dim: rgba(180, 83, 9, 0.08);
+        --cat-red: #B91C1C;    --cat-red-dim: rgba(185, 28, 28, 0.08);
       }
     }
 
@@ -99,10 +118,11 @@
     }
     .tab:hover { color: var(--fg); }
     .tab.active {
-      color: var(--accent);
-      border-color: var(--border);
-      border-bottom: 1px solid var(--panel);
-      background: var(--panel);
+      color: var(--bg);
+      font-weight: 700;
+      border-color: var(--accent);
+      border-bottom: 1px solid var(--accent);
+      background: var(--accent);
     }
     .tab:focus-visible { outline: 1px solid var(--accent); outline-offset: 2px; }
 
@@ -196,6 +216,14 @@
     .tag.unknown { color: var(--unknown); border-color: var(--unknown); background: var(--unknown-dim); }
     .tag.invalid { color: var(--invalid); border-color: var(--invalid); background: var(--invalid-dim); }
     .tag.neutral { color: var(--neutral); border-color: var(--neutral); background: var(--neutral-dim); }
+    .tag.cat-teal   { color: var(--cat-teal);   border-color: var(--cat-teal);   background: var(--cat-teal-dim); }
+    .tag.cat-purple { color: var(--cat-purple); border-color: var(--cat-purple); background: var(--cat-purple-dim); }
+    .tag.cat-orange { color: var(--cat-orange); border-color: var(--cat-orange); background: var(--cat-orange-dim); }
+    .tag.cat-blue   { color: var(--cat-blue);   border-color: var(--cat-blue);   background: var(--cat-blue-dim); }
+    .tag.cat-pink   { color: var(--cat-pink);   border-color: var(--cat-pink);   background: var(--cat-pink-dim); }
+    .tag.cat-lime   { color: var(--cat-lime);   border-color: var(--cat-lime);   background: var(--cat-lime-dim); }
+    .tag.cat-amber  { color: var(--cat-amber);  border-color: var(--cat-amber);  background: var(--cat-amber-dim); }
+    .tag.cat-red    { color: var(--cat-red);    border-color: var(--cat-red);    background: var(--cat-red-dim); }
 
     .log-panel {
       background: var(--bg);
@@ -217,6 +245,14 @@
     .log-line .tag-inline.risky { color: var(--risky); }
     .log-line .tag-inline.unknown { color: var(--unknown); }
     .log-line .tag-inline.invalid { color: var(--invalid); }
+    .log-line .tag-inline.cat-teal   { color: var(--cat-teal); }
+    .log-line .tag-inline.cat-purple { color: var(--cat-purple); }
+    .log-line .tag-inline.cat-orange { color: var(--cat-orange); }
+    .log-line .tag-inline.cat-blue   { color: var(--cat-blue); }
+    .log-line .tag-inline.cat-pink   { color: var(--cat-pink); }
+    .log-line .tag-inline.cat-lime   { color: var(--cat-lime); }
+    .log-line .tag-inline.cat-amber  { color: var(--cat-amber); }
+    .log-line .tag-inline.cat-red    { color: var(--cat-red); }
     .log-empty { color: var(--fg-muted); opacity: 0.6; }
 
     .actions-row { margin-top: 12px; }
@@ -437,7 +473,6 @@
 
     function createPendingBlock(file, tabKey) {
       const cfg = TAB_CONFIG[tabKey];
-      const priorityCount = priorityInput.value || 20;
       const block = document.createElement('div');
       block.className = 'job-block';
       block.innerHTML = `
@@ -470,7 +505,8 @@
       startBtn.onclick = () => {
         startBtn.disabled = true;
         startBtn.textContent = '[ starting… ]';
-        beginJob(block, file, tabKey, priorityCount);
+        // read the field live, in case it was changed after the file was dropped
+        beginJob(block, file, tabKey, priorityInput.value || 20);
       };
     }
 
@@ -506,6 +542,18 @@
       const m = text.match(/^(.+) → (\w+) ?\(?([^)]*)\)?$/);
       if (!m) return null;
       return { addr: m[1], status: m[2], reason: m[3] };
+    }
+
+    function humanize(key) {
+      return String(key).replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+    }
+
+    const CAT_PALETTE = ['cat-teal', 'cat-purple', 'cat-orange', 'cat-blue', 'cat-pink', 'cat-lime', 'cat-amber', 'cat-red'];
+    function colorClassForKey(key) {
+      let hash = 0;
+      const str = String(key);
+      for (let i = 0; i < str.length; i++) hash = (hash * 31 + str.charCodeAt(i)) >>> 0;
+      return CAT_PALETTE[hash % CAT_PALETTE.length];
     }
 
     function meterHtml(percent, cells) {
@@ -583,7 +631,7 @@
           return;
         }
         tagsRow.innerHTML = Object.entries(counts).map(([key, count]) =>
-          `<span class="tag neutral">[${key}] ${count}</span>`
+          `<span class="tag ${colorClassForKey(key)}">[${humanize(key)}] ${count}</span>`
         ).join('');
       }
 
@@ -595,7 +643,7 @@
         logPanel.innerHTML = logHistory.map(entry => {
           const tagHtml = (entry.parsed && ['valid','risky','unknown','invalid'].includes(entry.parsed.status))
             ? `<span class="tag-inline ${entry.parsed.status}">[${entry.parsed.status.toUpperCase()}]</span>`
-            : (entry.parsed ? `<span class="tag-inline">[${entry.parsed.status}]</span>` : '');
+            : (entry.parsed ? `<span class="tag-inline ${colorClassForKey(entry.parsed.status)}">[${humanize(entry.parsed.status)}]</span>` : '');
           return `<div class="log-line"><span class="t">${entry.time}</span><span class="addr"></span>${tagHtml}</div>`;
         }).join('');
         const addrEls = logPanel.querySelectorAll('.addr');
