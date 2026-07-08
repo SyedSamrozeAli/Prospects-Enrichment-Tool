@@ -11,7 +11,8 @@
 # priority subset) - mirrors how verifier.engine already resets progress
 # between its own pass1/pass2 phases.
 
-from concurrent.futures import ThreadPoolExecutor, as_completed
+import concurrent.futures
+from concurrent.futures import ThreadPoolExecutor
 
 from enricher import config
 from enricher.dedupe import dedupe
@@ -28,25 +29,55 @@ from enricher.qualify import qualify
 from verifier.engine import run_batch as verify_run_batch
 
 
+# Hard ceiling on how long the batch waits for any single item. Workers do
+# their own internal timeout budgeting (site_scan's page.goto/page timeouts,
+# reviews.py's per-call urlopen timeouts up to 90s for the Apify fallback),
+# but a wedged browser process or a stalled syscall can still hang past those
+# - without an outer bound here, ThreadPoolExecutor's default blocking
+# shutdown waits on that one thread forever and the whole phase (and its
+# progress bar) freezes for good instead of just failing that one item.
+_ITEM_TIMEOUT_S = 150
+
+
 def _run_concurrent(items, worker_fn, on_progress, should_cancel):
     """Runs worker_fn(item) for each item, phase-scoped progress (0..len(items))."""
     total = len(items)
     completed = 0
-    with ThreadPoolExecutor(max_workers=config.get("max_workers")) as executor:
+    executor = ThreadPoolExecutor(max_workers=config.get("max_workers"))
+    try:
         futures = {}
         for item in items:
             if should_cancel and should_cancel():
                 break
             futures[executor.submit(worker_fn, item)] = item
-        for future in as_completed(futures):
-            item = futures[future]
-            try:
-                future.result()
-            except Exception as exc:
-                item["notes"] = f"enrich_failed: {exc.__class__.__name__}"
-            completed += 1
-            if on_progress:
-                on_progress(completed, total, item)
+
+        pending = set(futures)
+        while pending:
+            done, pending = concurrent.futures.wait(
+                pending, timeout=_ITEM_TIMEOUT_S,
+                return_when=concurrent.futures.FIRST_COMPLETED,
+            )
+            if not done:
+                # Nothing finished within the budget - treat the rest as
+                # wedged so progress/completion aren't blocked forever.
+                for future in pending:
+                    item = futures[future]
+                    item["notes"] = "enrich_failed: timeout"
+                    completed += 1
+                    if on_progress:
+                        on_progress(completed, total, item)
+                break
+            for future in done:
+                item = futures[future]
+                try:
+                    future.result()
+                except Exception as exc:
+                    item["notes"] = f"enrich_failed: {exc.__class__.__name__}"
+                completed += 1
+                if on_progress:
+                    on_progress(completed, total, item)
+    finally:
+        executor.shutdown(wait=False)
 
 
 def _website_find_worker(row: dict) -> None:

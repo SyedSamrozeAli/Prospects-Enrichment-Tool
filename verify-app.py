@@ -198,6 +198,9 @@ def enrich_route():
 
     def on_phase(phase, extra):
         job["phase"] = phase
+        if extra and "total" in extra:
+            job["completed"] = 0
+            job["progress_total"] = extra["total"]
 
     def should_cancel():
         return job["cancel"]
@@ -264,6 +267,9 @@ def pipeline_route():
 
     def on_phase(phase, extra):
         job["phase"] = phase
+        if extra and "total" in extra:
+            job["completed"] = 0
+            job["progress_total"] = extra["total"]
 
     def should_cancel():
         return job["cancel"]
